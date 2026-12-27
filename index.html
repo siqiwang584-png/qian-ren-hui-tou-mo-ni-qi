@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>前任回头模拟器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#140a10; --bg2:#22101a; --panel:#2a1420; --panel2:#351a29;
+  --wine:#8e2438; --wine2:#b83a52; --rose:#e8b4a0; --gold:#d9a05b;
+  --ink:#f6e8e4; --dim:#c9a7ad; --faint:#8f6f78;
+  --me:#a02c44; --him:#3a1f2d; --line:rgba(232,180,160,.16);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(184,58,82,.28), transparent 60%),
+    radial-gradient(700px 500px at -10% 110%, rgba(217,160,91,.14), transparent 60%),
+    linear-gradient(180deg,var(--bg2),var(--bg) 40%);
+  color:var(--ink);
+  font-family:-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  min-height:100dvh;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+.moon{position:fixed;top:26px;right:6vw;width:44px;height:44px;border-radius:50%;z-index:0;
+  background:radial-gradient(circle at 38% 35%,#fff6e8,#e8cfae 70%);
+  box-shadow:0 0 50px 14px rgba(240,214,170,.22);opacity:.7;pointer-events:none}
+.stars{position:fixed;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 32% 8%,#ffd9c9,transparent),radial-gradient(1.5px 1.5px at 58% 22%,#fff,transparent),radial-gradient(1px 1px at 74% 12%,#fff,transparent),radial-gradient(1px 1px at 88% 30%,#ffd9c9,transparent),radial-gradient(1.5px 1.5px at 22% 42%,#fff,transparent),radial-gradient(1px 1px at 45% 34%,#fff,transparent),radial-gradient(1px 1px at 66% 48%,#ffd9c9,transparent)}
+.wrap{max-width:480px;margin:0 auto;padding:0 16px;position:relative;z-index:1}
+button{font-family:inherit;cursor:pointer;min-height:44px}
+.hidden{display:none!important}
+
+/* ---------- home ---------- */
+.home{padding:52px 0 40px;text-align:center}
+.kicker{letter-spacing:.5em;text-indent:.5em;font-size:12px;color:var(--rose);opacity:.85}
+h1.title{font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(38px,11vw,54px);
+  margin:14px 0 6px;line-height:1.15;
+  background:linear-gradient(180deg,#fff1e6,#e8b4a0 55%,#c97a6b);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--dim);font-size:14px;margin:0 0 26px}
+.hook{margin:0 auto 8px;max-width:340px;text-align:left}
+.hook .stamp{text-align:center;color:var(--faint);font-size:12px;margin-bottom:10px}
+.hookrow{display:flex;gap:9px;align-items:flex-end;margin-bottom:8px}
+.avatar{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(145deg,#5a2b3d,#2e1622);border:1px solid var(--line);
+  font-family:"Noto Serif SC",serif;font-size:15px;color:var(--rose)}
+.bubble{max-width:78%;padding:10px 14px;border-radius:18px;font-size:15px;line-height:1.55;word-break:break-word}
+.bubble.him{background:var(--him);border:1px solid var(--line);border-bottom-left-radius:6px}
+.bubble.me{background:linear-gradient(145deg,var(--wine2),var(--me));border-bottom-right-radius:6px;margin-left:auto;color:#fff}
+.hook .typing{color:var(--faint);font-size:12px;margin:2px 0 0 45px}
+.meta{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:24px 0 6px}
+.meta span{border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:12.5px;color:var(--dim);background:rgba(255,255,255,.03)}
+.meta b{color:var(--rose);font-weight:600}
+.btns{display:grid;gap:12px;margin:26px auto 0;max-width:340px}
+.btn{border:none;border-radius:16px;padding:15px 18px;font-size:16px;font-weight:600;letter-spacing:.06em;transition:transform .12s,filter .12s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:linear-gradient(145deg,var(--wine2),var(--wine));color:#fff;box-shadow:0 10px 30px rgba(142,36,56,.45)}
+.btn.ghost{background:rgba(255,255,255,.04);color:var(--rose);border:1px solid var(--line)}
+.btn small{display:block;font-weight:400;font-size:12px;opacity:.75;margin-top:2px;letter-spacing:0}
+.statpreview{margin:30px auto 0;max-width:340px;text-align:left;background:rgba(255,255,255,.03);
+  border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.statpreview h3{margin:0 0 10px;font-size:13px;letter-spacing:.3em;color:var(--rose);font-weight:600}
+.statpreview p{margin:0;font-size:13px;line-height:1.9;color:var(--dim)}
+.statpreview b{color:var(--ink);font-weight:600}
+.foot{margin-top:26px;color:var(--faint);font-size:12px;line-height:1.8}
+
+/* ---------- game ---------- */
+.game{padding:14px 0 0;display:flex;flex-direction:column;min-height:100dvh}
+.topbar{display:flex;align-items:center;gap:10px;padding:6px 2px 12px;border-bottom:1px solid var(--line)}
+.topbar .who{flex:1;min-width:0}
+.topbar .who b{font-size:16px;display:block}
+.topbar .who span{font-size:12px;color:var(--faint)}
+.daybadge{text-align:right}
+.daybadge b{font-family:"Noto Serif SC",serif;font-size:17px;color:var(--rose);display:block}
+.daybadge span{font-size:11px;color:var(--faint)}
+.iconbtn{background:#2a1420;border:1px solid var(--line);color:var(--dim);
+  border-radius:12px;padding:8px 12px;font-size:13px;min-height:38px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:12px 2px 4px}
+.stat{text-align:center}
+.stat label{font-size:11.5px;color:var(--dim);display:block;margin-bottom:5px;letter-spacing:.08em}
+.stat .bar{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.stat .fill{height:100%;border-radius:99px;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.stat .num{font-size:12px;color:var(--ink);margin-top:4px;font-variant-numeric:tabular-nums}
+.stat .delta{font-size:11px;height:14px;font-weight:700}
+.delta.up{color:#ff9db0}.delta.down{color:#9fd8c9}
+.progress{height:3px;background:rgba(255,255,255,.07);border-radius:99px;margin:10px 2px 0;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--wine2));transition:width .5s}
+.chat{flex:1;overflow-y:auto;padding:18px 2px 10px;scroll-behavior:smooth}
+.sys{text-align:center;color:var(--faint);font-size:12px;margin:16px auto;max-width:88%;line-height:1.7}
+.sys .t{display:inline-block;background:rgba(255,255,255,.06);padding:2px 10px;border-radius:99px;margin-bottom:6px;color:var(--dim)}
+.sys .narr{font-family:"Noto Serif SC",serif;font-size:13.5px;color:var(--dim)}
+.row{display:flex;gap:9px;align-items:flex-end;margin:0 0 9px;animation:pop .35s ease both}
+.row.me{justify-content:flex-end}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.dots{display:inline-flex;gap:4px;padding:14px 16px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--dim);animation:blink 1s infinite}
+.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.choices{position:sticky;bottom:0;padding:12px 0 calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:linear-gradient(180deg,transparent,var(--bg) 26%)}
+.choices .ask{text-align:center;font-size:12px;color:var(--faint);letter-spacing:.35em;text-indent:.35em;margin-bottom:10px}
+.choice{display:block;width:100%;text-align:left;margin-bottom:10px;padding:14px 16px;border-radius:16px;
+  background:linear-gradient(145deg,rgba(184,58,82,.16),rgba(255,255,255,.03));
+  border:1px solid rgba(232,180,160,.28);color:var(--ink);font-size:15px;line-height:1.55;transition:transform .12s,border-color .12s}
+.choice:active{transform:scale(.985)}
+.choice:hover{border-color:rgba(232,180,160,.6)}
+.choice .tag{display:block;font-size:11.5px;color:var(--rose);letter-spacing:.2em;margin-bottom:3px}
+.contbtn{width:100%}
+
+/* ---------- ending ---------- */
+.ending{padding:44px 0 40px;text-align:center}
+.seal{width:86px;height:86px;margin:0 auto 18px;border-radius:18px;display:grid;place-items:center;
+  background:linear-gradient(145deg,#c0394f,#7e1f30);color:#ffe9dd;
+  font-family:"Ma Shan Zheng","Noto Serif SC",serif;font-size:30px;line-height:1.15;
+  transform:rotate(-4deg);box-shadow:0 14px 34px rgba(142,36,56,.5);border:2px solid rgba(255,233,221,.35)}
+.endkicker{letter-spacing:.45em;text-indent:.45em;font-size:12px;color:var(--rose)}
+h2.endtitle{font-family:"Noto Serif SC",serif;font-weight:900;font-size:clamp(30px,9vw,42px);margin:12px 0 4px;line-height:1.25}
+.endrare{color:var(--gold);font-size:13px;letter-spacing:.3em;text-indent:.3em}
+.endtext{max-width:380px;margin:20px auto;text-align:left;font-size:15.5px;line-height:2;color:#ecd9d4}
+.endtext p{margin:0 0 12px}
+.finalstats{max-width:380px;margin:8px auto 0;background:rgba(255,255,255,.03);border:1px solid var(--line);
+  border-radius:18px;padding:16px 18px;text-align:left}
+.finalstats h3{margin:0 0 12px;font-size:12px;letter-spacing:.35em;color:var(--rose)}
+.frow{display:grid;grid-template-columns:64px 1fr 34px;align-items:center;gap:10px;margin-bottom:9px;font-size:13px;color:var(--dim)}
+.frow .bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.frow .fill{height:100%;border-radius:99px}
+.frow b{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.verdict{max-width:380px;margin:16px auto 0;font-family:"Noto Serif SC",serif;font-size:15px;color:var(--rose);line-height:1.9}
+.toast{position:fixed;left:50%;bottom:calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translate(-50%,16px);background:#3d1c2b;border:1px solid var(--line);color:var(--ink);
+  padding:11px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:50;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- gallery ---------- */
+.gallery{padding:34px 0 44px}
+.gallery h2{font-family:"Noto Serif SC",serif;font-size:28px;margin:0 0 4px;text-align:center}
+.gallery .gsub{text-align:center;color:var(--dim);font-size:13px;margin:0 0 22px}
+.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.gcard{border:1px solid var(--line);border-radius:16px;padding:15px 14px;background:rgba(255,255,255,.03);min-height:104px}
+.gcard.locked{opacity:.55}
+.gcard .no{font-size:11px;color:var(--faint);letter-spacing:.2em}
+.gcard h4{margin:6px 0 5px;font-family:"Noto Serif SC",serif;font-size:16.5px;line-height:1.4}
+.gcard p{margin:0;font-size:12px;line-height:1.65;color:var(--dim)}
+.gcard .rare{color:var(--gold);font-size:11px;letter-spacing:.25em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="stars"></div><div class="moon"></div>
+<div class="wrap">
+
+  <!-- HOME -->
+  <section id="home" class="home">
+    <div class="kicker">深 夜 抉 择</div>
+    <h1 class="title">前任回头<br>模拟器</h1>
+    <p class="sub">分手第 47 天，他回来了。</p>
+    <div class="hook">
+      <div class="stamp">凌晨 2:07</div>
+      <div class="hookrow"><div class="avatar">他</div><div class="bubble him">在吗</div></div>
+      <div class="hookrow"><div class="avatar">他</div><div class="bubble him">睡了吗</div></div>
+      <div class="typing">对方正在输入…</div>
+    </div>
+    <div class="meta">
+      <span><b>30</b> 天拉扯</span><span><b>40</b> 个抉择</span><span><b>18</b> 种结局</span><span>含 <b>4</b> 个隐藏</span>
+    </div>
+    <div class="btns">
+      <button class="btn primary hidden" id="btnContinue">继续上次的故事<small id="continueInfo"></small></button>
+      <button class="btn primary" id="btnStart">回 他 消 息</button>
+      <button class="btn ghost" id="btnGallery">结局图鉴 · <span id="galleryCount">0/18</span></button>
+    </div>
+    <div class="statpreview">
+      <h3>五 项 数 值</h3>
+      <p><b>心动</b> 你还爱不爱他　<b>体面</b> 你输没输<br>
+      <b>清醒</b> 你记不记得当初为什么分手<br>
+      <b>眼泪</b> 这三十天你哭了多少<br>
+      <b>他的执念</b> 他到底有多放不下你</p>
+    </div>
+    <p class="foot">每一次回复都在改写结局。<br>复合、拉黑、钓着他，还是遇到新人——你说了算。</p>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="game hidden">
+    <div class="topbar">
+      <div class="avatar">他</div>
+      <div class="who"><b>他</b><span id="presence">对方正在输入…</span></div>
+      <div class="daybadge"><b id="dayLabel">第 1 天</b><span id="clockLabel">凌晨 2:07</span></div>
+      <button class="iconbtn" id="btnQuit">退出</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="progress"><i id="progressFill" style="width:0%"></i></div>
+    <div class="chat" id="chat"></div>
+    <div class="choices" id="choices"></div>
+  </section>
+
+  <!-- ENDING -->
+  <section id="ending" class="ending hidden">
+    <div class="seal" id="endSeal">结局</div>
+    <div class="endkicker">第 三 十 天 · 结 局</div>
+    <h2 class="endtitle" id="endTitle"></h2>
+    <div class="endrare hidden" id="endRare">✦ 隐 藏 结 局 ✦</div>
+    <div class="endtext" id="endText"></div>
+    <div class="finalstats"><h3>最 终 数 值</h3><div id="finalStats"></div></div>
+    <p class="verdict" id="endVerdict"></p>
+    <div class="btns">
+      <button class="btn primary" id="btnCopy">复制我的结局</button>
+      <button class="btn ghost" id="btnAgain">再来一局 · 换个活法</button>
+      <button class="btn ghost" id="btnEndGallery">结局图鉴 · <span id="galleryCount2">0/18</span></button>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section id="gallery" class="gallery hidden">
+    <h2>结局图鉴</h2>
+    <p class="gsub" id="gallerySub"></p>
+    <div class="ggrid" id="ggrid"></div>
+    <div class="btns"><button class="btn ghost" id="btnGalleryBack">返 回</button></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+var STATS=[
+ {k:"heart",name:"心动",color:"linear-gradient(90deg,#e86a8a,#ff9db0)"},
+ {k:"dignity",name:"体面",color:"linear-gradient(90deg,#d9a05b,#f0c98f)"},
+ {k:"clear",name:"清醒",color:"linear-gradient(90deg,#7fc8b5,#a8e0cf)"},
+ {k:"tears",name:"眼泪",color:"linear-gradient(90deg,#7a9fd8,#a9c4ec)"},
+ {k:"obsess",name:"他的执念",color:"linear-gradient(90deg,#b83a52,#e86a8a)"}
+];
+var INIT={heart:35,dignity:60,clear:55,tears:20,obsess:40};
+/* effects order: [心动,体面,清醒,眼泪,执念] */
+var EVENTS=[
+{d:1,t:"凌晨 2:07",n:"分手第47天。手机在枕边震了一下，屏幕亮起来的那个名字，你删了备注，却一眼认得。",m:["在吗","睡了吗"],c:[
+ {tag:"秒回",x:"「在。怎么了」",e:[2,-3,-3,1,1],r:"他回得飞快，像是一直守着屏幕：「没事，就是……突然想跟你说说话。」"},
+ {tag:"晾他",x:"盯着屏幕看三分钟，不回",e:[0,2,2,-1,2],r:"「对方正在输入」亮了又灭，灭了又亮。最后他发来一句：「晚安。」",f:"ignore"},
+ {tag:"装睡",x:"明早再回：「昨晚睡了，有事？」",e:[0,1,2,-1,1],r:"他隔了很久才回：「没事了。」你看着那三个字，心里说不上是什么滋味。"}]},
+{d:1,t:"凌晨 2:19",n:"你正要放下手机，他撤回了一条消息。",m:["「他」撤回了一条消息","没事，你睡吧"],c:[
+ {tag:"追问",x:"「撤回了什么？说。」",e:[1,-3,-2,1,2],r:"他沉默了两分钟：「……我想你了。撤回是因为怕你烦。」"},
+ {tag:"不接招",x:"「嗯，晚安。」",e:[-1,2,2,-1,-2],r:"他回了一个句号。你把手机扣在床上，心跳却比刚才还快。"},
+ {tag:"扎心",x:"「以后别半夜找我了。」",e:[-3,1,2,-2,1],r:"「好。」他回得很快。快得像在赌气，又像真的听进去了。"}]},
+{d:2,t:"晚上 9:40",n:"他点赞了你三个月前的朋友圈——那张你们还没分手时，你笑得很开心的照片。",m:["（他点赞了你的朋友圈）"],c:[
+ {tag:"回访",x:"点进他的主页，一条条往下翻",e:[2,-2,-3,1,0],r:"他的动态停在分手那天。最后一张照片的角落里，还有你的半只手。"},
+ {tag:"无视",x:"装作没看见，继续刷剧",e:[-1,1,2,-1,2],r:"半小时后他又点赞了一条。这次是去年的。你把手机调成了静音。",f:"ignore"},
+ {tag:"反击",x:"发一条新动态：「日子越过越好啦」",e:[0,1,1,-2,2],r:"他秒赞，还评论了两个字：「真好。」你盯着看了很久。"}]},
+{d:3,t:"下午 4:15",n:"共同朋友小鹿私聊你，语气小心翼翼。",m:["他最近状态特别差","喝多了就喊你名字，你要不要……看看他"],c:[
+ {tag:"心软",x:"「他在哪？我过去看看。」",e:[2,-3,-3,1,2],r:"你赶到时他靠在路边，眼睛红红的，看见你就笑：「我就知道你会来。」"},
+ {tag:"清醒",x:"「分手了就别互相打扰了，帮我转达。」",e:[-3,2,2,-2,-2],r:"小鹿说他听完沉默了很久，把酒杯推远了。你却一夜没睡好。"},
+ {tag:"打听",x:"「他……有新人了吗？」",e:[1,-3,-2,1,1],r:"「没有。他把你照片还设成屏保呢。」你的手停在键盘上，半天没打字。"}]},
+{d:3,t:"晚上 11:02",n:"他发来一张旧照片。那年夏天，你们在海边，你的头发被风吹得乱七八糟。",m:["翻相册翻到的","那时候你笑起来真好看"],c:[
+ {tag:"接话",x:"「那时候你拍照技术还很烂。」",e:[2,-2,-3,1,2],r:"「现在练好了。」他说，「就差个模特。」你对着屏幕，嘴角先投降了。"},
+ {tag:"冷处理",x:"「都过去了，删了吧。」",e:[-1,1,2,-2,1],r:"他回：「我删不掉。」三个字，你看了三遍。"},
+ {tag:"存下来",x:"什么都不说，默默保存照片",e:[1,-1,-3,1,0],r:"你把照片存进相册最深处。有些东西，嘴上说不要，手却很诚实。"}]},
+{d:4,t:"凌晨 1:30",n:"又是一个深夜。他这次没绕弯子。",m:["我想你了","不是喝多了，就是想你了"],c:[
+ {tag:"回一句",x:"「……我也是。」",e:[3,-4,-4,2,2],r:"他立刻打来语音，你没接。他发来一串：「真的吗」「你别骗我」「我这就去找你」。"},
+ {tag:"装没看见",x:"把手机翻过去，强迫自己睡觉",e:[0,1,2,-1,2],r:"天亮时他又发了一条：「没事，我就是说说。」你知道他不是说说。",f:"ignore"},
+ {tag:"理智",x:"「想念不解决问题。我们当初为什么分手，你忘了？」",e:[-1,2,3,-2,-2],r:"他回得很慢：「没忘。所以我才更想你。」"}]},
+{d:5,t:"中午 12:20",n:"你发了张自拍，配文「新发型」。他是第一个评论的。",m:["瘦了","别减肥了，你这样就很好看"],c:[
+ {tag:"回怼带笑",x:"回复：「要你管。」",e:[1,-1,-2,0,2],r:"他回了个捂脸的表情。评论区共同朋友排队起哄：「这是什么情况？」"},
+ {tag:"删评论",x:"把他的评论删掉",e:[-1,2,2,-2,-2],r:"他私聊你：「删我评论干嘛，心虚啊？」你气笑了。"},
+ {tag:"仅他可见",x:"以后发动态，默默设置成他能看见",e:[1,-2,-3,0,1],r:"你告诉自己这叫「正常分享生活」。至于分享给谁看，你心里有数。"}]},
+{d:6,t:"凌晨 0:48",n:"电话响了。他的声音带着酒意，背景里有人在劝他别打了。",m:["喂……你别挂","我就听听你声音，行吗"],c:[
+ {tag:"陪他聊",x:"「你喝了多少？在哪？我帮你叫车。」",e:[2,-3,-3,2,2],r:"他哽咽着说：「你还是对我最好。」你握着手机，站在窗边很久。"},
+ {tag:"挂断",x:"「清醒了再说吧。」挂掉电话",e:[-3,2,2,-2,-2],r:"他没再打来。第二天发来一句：「昨晚对不起。」你没回。",f:"ignore"},
+ {tag:"听他说",x:"不说话，听他絮絮叨叨讲你们的以前",e:[2,-2,-3,3,2],r:"他讲到你们第一次吵架，讲到你哭着说不要他了。他说：「我那时候真该抱紧你。」"}]},
+{d:7,t:"晚上 8:15",n:"他发来一张截图：备忘录里列了满满一页。",m:["我改了","不熬夜打游戏了、记住纪念日、吵架不冷战……你看"],c:[
+ {tag:"动摇",x:"逐条看完，心里某个地方松动了",e:[2,-2,-3,1,2],r:"最后一条写着：「学会好好说话，尤其是对她。」你把截图放大看了很久。"},
+ {tag:"不信",x:"「列清单谁不会？当初你也这么说。」",e:[-1,1,2,-2,1],r:"他回：「那你看着我改。给我时间，行吗？」"},
+ {tag:"试探",x:"「改给谁看的？新女朋友？」",e:[1,-2,-1,1,2],r:"「除了你，我还能改给谁看。」他回得毫不犹豫。"}]},
+{d:7,t:"上午 10:05",n:"前台说有你的花。一大束你最喜欢的洋桔梗，卡片上没署名，只有一行字。",m:["「今天也要开心」","（卡片上的字迹，你认得）"],c:[
+ {tag:"收下",x:"把花插在工位上，拍照发动态",e:[2,-2,-3,-2,2],r:"他点赞了你的照片。你看着花，心情好了一整天，又有点心虚。"},
+ {tag:"退回",x:"让前台原路退回",e:[-3,2,2,-2,-3],r:"他发来消息：「花不要，人也不要了是吧。」你盯着屏幕，没回。"},
+ {tag:"质问",x:"「送花什么意思？」",e:[1,-1,-2,0,2],r:"「没什么意思。路过花店，觉得它像你。」这人什么时候这么会说话了。"}]},
+{d:8,t:"下午 3:30",n:"咖啡店里，一个男生把你落下的耳机追出来还给你，笑起来有酒窝。加了微信，他叫阿哲。",m:["（阿哲）「耳机还你。……能请你喝杯咖啡吗？」"],c:[
+ {tag:"接受",x:"「好啊，谢谢你。」",e:[-3,1,2,-3,0],r:"阿哲说话温和有分寸。回家路上你想，原来心跳加速也可以不用伴随眼泪。",f:"new"},
+ {tag:"拒绝",x:"「不用了，谢谢。」转身就走",e:[1,1,1,1,0],r:"你拒绝得干脆。走出很远才想起，你拒绝的理由，居然是「怕他知道了不高兴」。"},
+ {tag:"留个机会",x:"先聊聊看，不主动也不拒绝",e:[-1,1,1,-1,0],r:"阿哲每天分享一首歌给你，不多不少。你发现自己开始期待下午三点半。",f:"new"}]},
+{d:9,t:"晚上 10:12",n:"你和阿哲在书店的合照被小鹿发到了朋友圈。他刷到了。",m:["那是谁","笑得挺开心啊"],c:[
+ {tag:"坦然",x:"「新朋友。怎么，你有意见？」",e:[0,2,2,-1,2],r:"他隔了十分钟回：「没有。就是……有点难受。」你心里居然有点爽。"},
+ {tag:"解释",x:"「就是普通朋友，你别多想。」",e:[1,-3,-3,1,2],r:"发完你就后悔了——你为什么要跟前任解释？他回：「那就好。」"},
+ {tag:"不回",x:"已读，不回",e:[-1,1,2,-1,2],r:"他连发三条：「？」「说话」「你是不是不要我了」。你把手机静音，嘴角却压不住。",f:"ignore"}]},
+{d:10,t:"凌晨 0:00",n:"你的生日。零点整，他的消息准时跳出来——比所有人都早。",m:["生日快乐","今年的愿望里，还有我吗"],c:[
+ {tag:"心软",x:"「谢谢。愿望说出来就不灵了。」",e:[2,-2,-3,1,2],r:"「那我替你许。」他说，「希望她明年，还能让我陪她过。」"},
+ {tag:"体面",x:"「谢谢，也祝你一切都好。」",e:[-1,2,2,-2,-3],r:"客套得像陌生人。他回：「你对我，什么时候这么客气了。」"},
+ {tag:"扎他",x:"「有啊，希望你别再半夜找我了。」",e:[0,1,2,-1,2],r:"他发了个苦笑：「这个愿望，我可能实现不了。」"}]},
+{d:11,t:"晚上 7:45",n:"你发烧到39度，一个人在家。门铃响了，他站在门口，手里拎着药和粥。",m:["小鹿说你病了","我不进去，东西放门口了"],c:[
+ {tag:"开门",x:"打开门：「……进来吧，外面冷。」",e:[2,-3,-3,1,2],r:"他给你倒水、量体温，动作熟练得像从没离开过。你烧得迷糊，抓住了他的袖子。"},
+ {tag:"隔门说话",x:"「谢谢，放门口吧，我自己拿。」",e:[0,2,2,-1,2],r:"他站了很久才走。你开门拿药时，粥还是热的，袋子里还有你爱吃的橘子。"},
+ {tag:"赶他走",x:"「我没事，你走吧。」",e:[-1,1,2,-2,2],r:"门外安静了。你靠着门滑坐下去，眼泪比退烧药先起作用。"}]},
+{d:12,t:"晚上 9:18",n:"你刷到一张照片：他和一个女生在餐厅，女生笑得很甜，他在给她夹菜。",m:["（小鹿的朋友圈，定位是你们常去的那家店）"],c:[
+ {tag:"质问",x:"截图发过去：「这谁？」",e:[1,-4,-3,2,1],r:"他秒回：「我表妹！刚回国，我妈让我带她吃饭。真的，不信我打电话。」"},
+ {tag:"装不在意",x:"划过去，告诉自己与我无关",e:[0,1,1,-1,0],r:"你一整晚都在想那张照片。原来「与我无关」四个字，说起来容易。"},
+ {tag:"反击",x:"约阿哲吃饭，也发一张合照",e:[0,1,1,1,2],r:"他点赞了，又取消了。你看着那条通知，心里五味杂陈。",f:"new"}]},
+{d:12,t:"晚上 9:40",n:"他连发了五条解释，还发来了和表妹的聊天记录。",m:["你看，真的是表妹","你吃醋了？","你吃醋说明你还在乎我"],c:[
+ {tag:"嘴硬",x:"「谁吃醋了，我就是随口一问。」",e:[1,-2,-2,1,2],r:"「好好好，没吃醋。」他顺着你说，语气里全是笑意。你更气了，又有点想笑。"},
+ {tag:"承认",x:"「是，我吃醋了。满意了？」",e:[2,-4,-3,1,2],r:"他发来一串感叹号：「我高兴得想下楼跑圈。」你捂着脸，耳朵发烫。"},
+ {tag:"冷静",x:"「你和谁吃饭是你的自由。」",e:[-1,2,2,-2,-3],r:"他沉默了：「你能不能，别对我这么大方。」"}]},
+{d:13,t:"下午 5:20",n:"他提出见面，语气前所未有地认真。",m:["我们见一面吧","有些话，我想当面说","就一杯咖啡的时间"],c:[
+ {tag:"答应",x:"「好。明天老地方。」",e:[2,-2,-3,1,2],r:"他回了一个「好」，然后「对方正在输入」了很久，最后什么都没发。你猜他也在紧张。"},
+ {tag:"拒绝",x:"「没什么好聊的了。」",e:[-3,2,2,-2,-2],r:"「那我就在这儿说。」他发来长长的一段，你看了三遍。"},
+ {tag:"带朋友",x:"「可以，我带小鹿一起。」",e:[0,1,2,-1,1],r:"他回：「……行。只要能见你。」你发现他真的变了，以前他最要面子。"}]},
+{d:14,t:"下午 3:00",n:"老地方的咖啡馆。他提前到了，穿着你送他的那件衬衫，袖口有点旧了。",m:["你来了","你瘦了。……坐，我给你点了你爱喝的"],c:[
+ {tag:"心动",x:"坐下，看着他：「你这件衣服还没扔啊。」",e:[2,-2,-3,1,2],r:"「扔不掉。」他低头笑，「穿着它，就像你还在管我。」你的心跳漏了一拍。"},
+ {tag:"保持距离",x:"「有话直说吧，我一会儿还有事。」",e:[0,2,2,-2,2],r:"他眼里的光暗了一下，又打起精神：「好，那我长话短说——我想重新追你。」"},
+ {tag:"落泪",x:"看着他，突然就红了眼眶",e:[2,-3,-3,3,2],r:"他慌了，抽纸巾递给你，手停在半空不敢碰你：「别哭，我不说了，你别哭。」"}]},
+{d:15,t:"晚上 8:30",n:"他记得你所有的喜好：奶茶三分糖去冰，香菜不要，电影只坐最后一排。",m:["（他把奶茶推到你面前，三分糖去冰，一分不差）"],c:[
+ {tag:"感动",x:"「你还记得啊。」",e:[2,-2,-3,1,2],r:"「你的事，我哪件不记得。」他说得理所当然。你捧着奶茶，暖意从手心往上爬。"},
+ {tag:"清醒",x:"「记得喜好，不代表适合在一起。」",e:[-1,2,2,-2,-2],r:"他点头：「我知道。所以这次，我想把别的也学会。」"},
+ {tag:"试探",x:"「对别人也这么细心？」",e:[1,-2,-2,1,2],r:"「别人不值得我记。」他看着你，「就你一个。」"}]},
+{d:15,t:"晚上 10:05",n:"聊着聊着，旧账翻了出来。当初分手的原因，像根刺。",m:["当初你说走就走，连个机会都不给我","你知道我那段时间怎么过的吗"],c:[
+ {tag:"翻旧账",x:"「我为什么走，你心里没数吗？」",e:[0,-3,-1,3,1],r:"你们在街边吵了起来，像从前一样。吵完都沉默了——原来伤口一直没好。"},
+ {tag:"平静",x:"「过去的事，我们都别再互相折磨了。」",e:[0,2,2,-2,1],r:"他深吸一口气：「好。不提过去。只说以后，行吗？」"},
+ {tag:"心疼",x:"「……对不起，那时候我太绝情了。」",e:[2,-3,-3,2,2],r:"他愣住了，眼圈一下子红了：「你别道歉。是我先让你失望的。」"}]},
+{d:16,t:"晚上 11:30",n:"他突然消失了。一天，两天，三天。消息停在你发的那句「晚安」。",m:["（三天了，他一条消息都没有）"],c:[
+ {tag:"主动找他",x:"忍不住发：「你人呢？」",e:[2,-4,-3,1,1],r:"他秒回：「在等你找我。」你气得想摔手机，又忍不住笑了——你上钩了。"},
+ {tag:"忍住",x:"删掉打好的字，关掉手机",e:[0,2,2,-2,2],r:"第四天他憋不住了：「你就一点都不想我？」你看着消息，扬了扬眉毛。",f:"ignore"},
+ {tag:"胡思乱想",x:"翻他的动态，猜他是不是有新人了",e:[1,-3,-3,2,0],r:"他的动态什么都没有。你发现自己已经陷进去了，陷在「他到底在干嘛」里。"}]},
+{d:17,t:"上午 9:10",n:"他出现了，带着黑眼圈和一摞文件照片。",m:["这三天我在处理工作的事，想稳定下来","以前是我没上进心。以后，我想给你安稳"],c:[
+ {tag:"相信",x:"「你真的……在为以后打算？」",e:[2,-2,-3,1,2],r:"「嗯。」他把计划一条条讲给你听。你第一次觉得，这个人好像真的长大了。"},
+ {tag:"保留",x:"「说得好听，我看你能坚持多久。」",e:[0,1,2,-2,2],r:"「你看着。」他说，「我这次不靠嘴。」"},
+ {tag:"心疼",x:"「别太拼了，身体要紧。」",e:[2,-2,-3,1,2],r:"他笑得像个孩子：「有人管的感觉，真好。」"}]},
+{d:18,t:"中午 12:40",n:"妈妈打来电话，聊着聊着又提起了他。",m:["（妈妈）「那个小伙子最近还联系吗？其实他对你挺好的……」"],c:[
+ {tag:"含糊",x:"「妈，你别操心了。」",e:[1,0,1,1,0],r:"挂了电话你想，连妈妈都觉得他好。你到底在坚持什么，又在怕什么？"},
+ {tag:"坚定",x:"「分了就是分了，我有自己的打算。」",e:[-1,2,2,-2,-2],r:"妈妈叹了口气。你望着窗外，心里却没有想象中那么坚定。"},
+ {tag:"试探",x:"「妈，如果……他改了呢？」",e:[1,-1,-3,1,0],r:"妈妈笑了：「日子是你过的。你开心，妈就开心。」你鼻子一酸。"}]},
+{d:19,t:"晚上 9:55",n:"他的朋友圈发了一首歌——你们的定情曲。配文只有一个句号。",m:["（分享歌曲：《小幸运》）","。"],c:[
+ {tag:"点开听",x:"把那首歌循环了一晚上",e:[2,-2,-3,2,1],r:"歌词唱到「原来你是我最想留住的幸运」，你把脸埋进枕头里。"},
+ {tag:"评论",x:"评论：「好听。」",e:[1,-2,-2,1,2],r:"他秒回：「唱给你听的。」评论区又炸了，小鹿发来一排问号。"},
+ {tag:"屏蔽",x:"设置成不看他的动态",e:[-1,2,2,-2,-2],r:"世界清净了。可你心里知道，有些人不是屏蔽了就能不想的。",f:"ignore"}]},
+{d:19,t:"晚上 8:20",n:"阿哲约你看电影，票都买好了，是你提过想看的那部。",m:["（阿哲）「周六下午，我在影院门口等你。」"],c:[
+ {tag:"赴约",x:"「好，周六见。」",e:[-4,1,2,-3,0],r:"电影很好看，阿哲把爆米花往你这边推。你想，原来被好好对待是这种感觉。",f:"new"},
+ {tag:"推掉",x:"「抱歉，我周六有事。」",e:[1,0,0,1,0],r:"你推掉了。你知道自己心里还装着一个人，装不下第二个。"},
+ {tag:"犹豫",x:"盯着消息，半天没回",e:[0,0,1,1,0],r:"两个人的消息同时亮着。你站在十字路口，哪边都不敢迈步。"}]},
+{d:20,t:"晚上 10:30",n:"不知道谁走漏了风声，他知道了阿哲约你的事。",m:["别去","求你了，别去见他"],c:[
+ {tag:"心软",x:"「……我不去了。」",e:[2,-4,-3,1,2],r:"他发来语音，声音发抖：「谢谢你。我不会让你后悔的。」你握着手机，心跳如鼓。"},
+ {tag:"硬气",x:"「你以什么身份管我？」",e:[0,2,2,-2,2],r:"他沉默了很久：「以一个……还没死心的人的身份。」"},
+ {tag:"气他",x:"「我偏去。」",e:[0,1,2,-1,2],r:"「那我就在影院门口等你。」他说，「你出来，我送你回家。」"}]},
+{d:21,t:"晚上 11:15",n:"下雨了。你下楼扔垃圾，看见他站在楼下，没带伞，头发湿透了。",m:["我没别的意思","就是想看看你这层的灯还亮不亮"],c:[
+ {tag:"送伞",x:"拿伞下楼：「你傻不傻？」",e:[2,-3,-3,2,2],r:"他站在伞下，离你很近，近得能听见心跳。他说：「淋雨不可怕，看不见你才可怕。」"},
+ {tag:"隔窗看",x:"站在窗边，看着他站了二十分钟",e:[1,1,1,2,2],r:"他抬头望向你的窗口，站了很久才走。你拉上窗帘，眼泪掉下来。"},
+ {tag:"发消息",x:"「回去吧，别感冒了。」",e:[1,1,1,-1,2],r:"他回：「你关心我了。」附带一个傻笑的表情。你看着窗外那盏路灯，叹了口气。"}]},
+{d:22,t:"凌晨 0:20",n:"他发来长长的一段话，像是打了很久，删了又改。",m:["给我一个机会，最后一次","如果我再让你失望，我自己走，绝不纠缠"],c:[
+ {tag:"动摇",x:"把那段话看了一遍又一遍",e:[2,-3,-3,1,2],r:"每一个字都像敲在心上。你发现自己的防线，已经薄得像纸。"},
+ {tag:"清醒",x:"「机会不是求来的，是做出来的。」",e:[0,2,2,-2,2],r:"「好。」他说，「那你就看着我做。做到你点头为止。」"},
+ {tag:"拒绝",x:"「我们回不去了。」",e:[-3,2,2,-2,-2],r:"他回：「我不信。你心里还有我，我看得出来。」你没有反驳。"}]},
+{d:22,t:"凌晨 4:10",n:"你梦见他了。梦里你们没分手，在厨房里闹着做饭。醒来时手机正好亮着。",m:["睡不着","你呢"],c:[
+ {tag:"回他",x:"「我也睡不着。刚梦见你了。」",e:[2,-3,-3,1,2],r:"「梦里我对你好吗？」他问。你说：「好。」他回：「那现实里，我对你更好。」"},
+ {tag:"忍住",x:"把手机扣过去，数羊到天亮",e:[0,1,2,-1,2],r:"天亮时你顶着黑眼圈上班。有些人，躲得开消息，躲不开梦。",f:"ignore"},
+ {tag:"哭了",x:"抱着被子，眼泪止不住",e:[1,-2,-3,4,1],r:"你哭的不是他，是那个再也回不去的、满心满眼都是他的自己。"}]},
+{d:23,t:"上午 8:45",n:"他把头像换回了你们的情侣款——那张你画的卡通小人。",m:["（他换了头像）","这个头像，我一直留着"],c:[
+ {tag:"心动",x:"点开大图，看了很久",e:[2,-2,-3,1,2],r:"你画的那个小人，耳朵上还有颗痣。他居然一直留着，留了这么久。"},
+ {tag:"吐槽",x:"「幼不幼稚。」",e:[1,1,-1,0,2],r:"「幼稚就幼稚。」他说，「反正我只对你幼稚。」"},
+ {tag:"无视",x:"装作没发现",e:[0,1,2,-1,2],r:"他憋了一天，晚上问：「你没发现我换头像了？」你回：「发现了。」他发来一排委屈的表情。",f:"ignore"}]},
+{d:24,t:"下午 6:30",n:"他发来一张照片：你们以前租的房子，钥匙还挂在他钥匙扣上。",m:["房子我续租了","你的杯子、拖鞋，我都没动","就等你回来"],c:[
+ {tag:"心软",x:"「你留着那些干嘛……」",e:[2,-3,-3,2,2],r:"「留个念想。」他说，「万一你哪天想回家了呢。」「回家」两个字，击中了你。"},
+ {tag:"理智",x:"「退了吧，别浪费钱。」",e:[-1,2,2,-2,-2],r:"「不退。」他很固执，「那是我们的家。没有你，我也守着。」"},
+ {tag:"沉默",x:"看着照片，说不出话",e:[1,0,-2,2,1],r:"照片里阳光洒在沙发上，你常坐的那个位置，抱枕还摆得整整齐齐。"}]},
+{d:25,t:"晚上 7:00",n:"共同朋友的婚礼。座位表上，你和他挨着坐——新娘冲你眨了眨眼。",m:["（他帮你拉开椅子）","今天你真好看"],c:[
+ {tag:"自然相处",x:"笑着坐下：「你也是。」",e:[2,-2,-3,1,2],r:"整场婚礼他都在照顾你，剥虾、挡酒、递纸巾。台上新人接吻时，他偷偷看你。"},
+ {tag:"换座位",x:"悄悄和别人换了座",e:[-1,2,2,-2,-2],r:"他隔着两桌望着你，敬酒时绕过来：「躲我啊？」你举杯：「祝你幸福。」他苦笑。"},
+ {tag:"感慨",x:"看着台上，轻声说：「真好啊。」",e:[2,-2,-3,2,2],r:"他听见了，低声说：「我们也会有的。只要你点头。」你的手抖了一下。"}]},
+{d:25,t:"晚上 11:40",n:"婚礼散场，他喝多了，拉着你的袖子不放。",m:["你是我这辈子……最对不起的人","也是最放不下的人"],c:[
+ {tag:"送他回家",x:"叫车送他，一路上他靠着你的肩",e:[2,-3,-3,2,2],r:"他睡着了，嘴里还念着你的名字。你看着窗外的夜色，心乱如麻。"},
+ {tag:"推开他",x:"「你喝多了，让小鹿送你。」",e:[0,2,2,-2,2],r:"他松开手，站得很直：「好。我不缠你。」转身时却踉跄了一下。"},
+ {tag:"听他说完",x:"站在路灯下，听他把话说完",e:[2,-2,-3,3,2],r:"他说了很多，从第一次见面说到分手那天。最后他说：「我这辈子，就栽你手里了。」"}]},
+{d:26,t:"晚上 10:15",n:"你整理旧手机，翻到你们的聊天记录。三年，几万条。",m:["（旧记录里，他说：「以后我养你，你就负责开心」）"],c:[
+ {tag:"翻到底",x:"一条条往下翻，哭了又笑",e:[2,-3,-3,4,0],r:"翻到分手那天的记录，你的手停住了。原来你们，真的爱过那么用力。"},
+ {tag:"删掉",x:"深吸一口气，清空记录",e:[-3,2,3,-2,-3],r:"进度条走完的那一刻，你心里空了一块，又好像轻了一块。"},
+ {tag:"截图发他",x:"把那句「我养你」截图发过去",e:[2,-3,-3,1,2],r:"他秒回：「还算数。只要你回来，永远算数。」"}]},
+{d:27,t:"凌晨 1:05",n:"深夜的灵魂拷问，他问得小心翼翼。",m:["如果当初我没走","我们现在，是不是已经结婚了"],c:[
+ {tag:"接话",x:"「也许吧。孩子都该上幼儿园了。」",e:[2,-3,-3,2,2],r:"他发来一串省略号，然后：「那我们现在补上，来得及吗？」你的心跳漏了半拍。"},
+ {tag:"清醒",x:"「没有如果。走了就是走了。」",e:[-1,2,2,-2,-2],r:"「那我走回来。」他说，「一步一步，走回来。」"},
+ {tag:"扎心",x:"「结婚？你当初连我的生日都记不住。」",e:[0,1,1,-1,1],r:"他发来一张日历截图：你的生日被标成了红色，备注是「她的日子，天大的事也要陪」。"}]},
+{d:27,t:"下午 4:50",n:"他发来一份旅行攻略——大理，你念叨了三年的地方。行程细到每顿饭吃什么。",m:["你说过想去大理","攻略我做好了，就差你点头"],c:[
+ {tag:"心动",x:"翻着攻略，心里软成一团",e:[2,-3,-3,1,2],r:"攻略最后一页写着：「如果她不去，这份攻略作废。」你看了很久很久。"},
+ {tag:"拒绝",x:"「我和朋友去也一样。」",e:[0,2,2,-2,2],r:"「不一样。」他说，「你想去的地方，我都想陪你去。以前没做到，以后补。」"},
+ {tag:"试探",x:"「跟我去，住几间房？」",e:[1,-2,-2,0,2],r:"「两间。」他回得飞快，「你不点头，我绝不越界。」你挑了挑眉，这人真的变了。"}]},
+{d:28,t:"晚上 9:30",n:"他打来电话，声音哽咽。他说他今天路过你们常去的那家面馆，老板问他，你怎么没来。",m:["老板说，好久没见你了","我站在店门口，半天没进去"],c:[
+ {tag:"陪他说话",x:"「那家面，我也想吃了。」",e:[2,-3,-3,2,2],r:"「明天我带你去。」他说得急切。你握着电话，没有答应，也没有拒绝。"},
+ {tag:"安慰",x:"「都会过去的，慢慢来。」",e:[1,1,2,-1,2],r:"「过不去。」他哭了，「我试了47天，试了30天，过不去。」你也红了眼眶。"},
+ {tag:"挂电话",x:"「别这样了，对我们都好。」挂断",e:[-1,2,2,-2,-2],r:"挂了电话你坐在黑暗里。有些告别，说了一百次，心里一次都没同意。"}]},
+{d:28,t:"晚上 7:20",n:"他发来一张照片：一桌子菜，全是你爱吃的。卖相一般，摆盘却很用心。",m:["我学的","以前都是你做饭，以后换我"],c:[
+ {tag:"心动",x:"「看着还挺像回事的。」",e:[2,-2,-3,1,2],r:"「尝尝更像回事。」他说，「就差你来当评委了。」你对着照片，肚子不争气地叫了一声。"},
+ {tag:"清醒",x:"「一顿饭可收买不了我。」",e:[0,2,2,-2,2],r:"「那就一百顿。」他回，「一辈子那么长，总能收买你。」"},
+ {tag:"挑刺",x:"「这鱼，火候过了。」",e:[1,0,-2,0,2],r:"他秒回：「那你来教我。手把手教。」你耳根一热，这人现在怎么这么会撩。"}]},
+{d:29,t:"晚上 10:00",n:"他发来最后一条长消息，语气平静得反常。",m:["明天我在老地方等你","来不来都行，我等到打烊","这是我最后一次打扰你了"],c:[
+ {tag:"答应",x:"「好，明天见。」",e:[2,-2,-3,1,2],r:"他回了一个「好」，附带一个笑脸。你盯着屏幕，心跳得厉害——明天，要有个结果了。"},
+ {tag:"不置可否",x:"「再说吧。」",e:[1,1,2,-1,2],r:"「好。」他说，「我等你。等不到，我也认了。」你一夜没睡好。"},
+ {tag:"拒绝",x:"「别等了，我不会去的。」",e:[-3,2,2,-2,-2],r:"他很久才回：「好。那你照顾好自己。」你看着这句话，眼泪掉在屏幕上。"}]},
+{d:30,t:"下午 5:55",n:"老地方的咖啡馆就在街对面。他坐在靠窗的位置，面前放着两杯咖啡，一杯是你爱喝的。夕阳把他的影子拉得很长。",m:["（他抬起头，看见了你）"],c:[
+ {tag:"走过去",x:"深吸一口气，推开咖啡馆的门",e:[3,-2,-2,1,2],r:"他站起来，眼睛亮得像星星：「你来了。」你说：「嗯，我来了。」",f:"go"},
+ {tag:"转身走",x:"站了很久，转身走进人潮里",e:[-4,2,3,-2,-3],r:"你没有回头。你知道有些故事，停在最美的地方，就是最好的结局。",f:"leave"},
+ {tag:"发消息",x:"发一条：「别等了。祝你幸福。」",e:[-3,2,2,-2,-3],r:"他低头看手机，肩膀塌了下去。你转身离开，眼泪和夕阳一起落下。",f:"msg"}]}
+];
+var ENDINGS=[
+{id:"proposal",seal:"求婚",rare:true,title:"他单膝跪下了",hint:"心动与执念都拉满，还保住了体面",text:["你推开门，他站起来，紧张得碰倒了椅子。","然后他从口袋里掏出一个小盒子——不是一时兴起，戒指的尺寸，是你三年前的指围。","「这三十天，我每天都在想怎么把你追回来。」他单膝跪下，声音发抖，「后来我想明白了，我不想再追了。我想娶你。」","咖啡馆里的人都在起哄。你哭着伸出手：「这次，你可不能再走了。」"],verdict:"有些人回头，是为了把没走完的路，走完。"},
+{id:"white",seal:"白月光",rare:true,title:"你成了他的白月光",hint:"体面拉满，心却早已抽身",text:["你没有赴约，也没有拉黑他。","你只是过得越来越好：升职、旅行、笑得比从前还好看。他偶尔点赞你的动态，你礼貌地回一个表情。","很多年后有人问他，谈过最难忘的恋爱是哪一段。他想了很久，说：「一个我弄丢了的人。她现在过得很好，好到我连打扰都觉得是冒犯。」","你成了他心里那道光，照得他往后余生，再没敢对谁敷衍。"],verdict:"最高级的报复，是过得比他想象中还要好。"},
+{id:"invite",seal:"请柬",rare:true,title:"婚礼请柬",hint:"足够清醒、足够体面，眼泪也流干了",text:["一年后，他收到一张请柬。","新娘的名字，是你。新郎的名字，他不认识——是个笑起来有酒窝的人。","请柬的角落有一行小字：「谢谢你来过我的青春。」","他把请柬看了很久，最后笑了笑，包了个大红包，托小鹿带去。那天他没到场，在你们常去的面馆，吃了一碗面。"],verdict:"谢谢你来过。剩下的路，有人陪我走了。"},
+{id:"read",seal:"已读",rare:true,title:"凌晨两点，已读不回",hint:"一次又一次忍住不回他",text:["这三十天，你练就了一身本事：看着他的消息亮起，心跳如鼓，手指却稳如泰山。","他从「在吗」发到长篇小作文，从深夜电话打到楼下淋雨。你一次都没有回。","最后他发来一句：「我懂了。你保重。」","你放下手机，睡了这一个月来最安稳的一觉。原来放下一个人，不需要仪式，只需要一次次忍住。"],verdict:"已读不回，是成年人最体面的告别。"},
+{id:"together",seal:"复合",title:"复合 · 重新开始",hint:"心动还在，清醒也还在",text:["你坐到他对面，把咖啡推过去：「先说好，这次有约法三章。」","他掏出手机备忘录，一条条记：不冷战、记纪念日、吵架当天和好。记完他抬头：「还有吗？」","你看着他认真的样子，笑了：「还有——不许再让我哭了。」","「好。」他握住你的手，「这次，换我追你一辈子。」"],verdict:"破镜重圆的前提，是两个人都学会了珍惜。"},
+{id:"repeat",seal:"重蹈",title:"重蹈覆辙",hint:"心动压过了清醒",text:["你还是回到了他身边，像从前一样。","头一个月甜得像蜜，第二个月开始吵架，第三个月他又开始熬夜打游戏，你又开始一个人掉眼泪。","某个深夜你看着天花板想：原来有些人，回头不是因为改了，是因为寂寞。","这一次你离开的时候，没有哭。你只是终于信了：江山易改，本性难移。"],verdict:"复合不可怕，可怕的是同一个坑，跳两次。"},
+{id:"block",seal:"拉黑",title:"拉黑永别",hint:"清醒与体面都占了上风",text:["你把他的微信、电话、所有联系方式，一键拉黑。","删到最后一条时，手抖了一下。但你还是按了下去。","小鹿问你后悔吗。你说：「不后悔。心软了一百次，这一次，我选择放过自己。」","后来的日子，风是风，雨是雨，再没有凌晨两点的消息，搅乱你的梦。"],verdict:"拉黑不是恨，是我终于不想再被你影响了。"},
+{id:"dignified",seal:"告别",title:"体面告别",hint:"好好说再见，不回头",text:["你赴了约，喝完那杯咖啡，把想说的话都说完了。","「谢谢你陪我走过那段路。以后，我们就别再联系了。」你笑着说，眼泪却掉进咖啡里。","他送你到路口，站了很久。你走出很远回头，他还站在原地，像一尊望妻石。","你挥挥手，转身走进人潮。这一别，就是一辈子。但你知道，这是对的。"],verdict:"体面的告别，是给青春最好的交代。"},
+{id:"fishing",seal:"钓系",title:"钓着他",hint:"体面在线，执念被你拿捏",text:["你没有答应复合，也没有拒绝。","他发消息，你隔几个小时回；他约见面，你十次答应三次；他送花，你收下，拍照，却不说谢谢。","他被你钓得心痒难耐，朋友都说他变了个人：以前多潇洒，现在天天抱着手机等你回消息。","你看着他的「对方正在输入」，抿嘴一笑。这一局，主动权在你手里。"],verdict:"当年你患得患失，如今换他夜不能寐。"},
+{id:"backup",seal:"备胎",title:"他成了备胎",hint:"他的执念爆表，你的心却很稳",text:["他成了你通讯录里最听话的那个人。","你开心时找他聊天，不开心时找他吐槽，他随叫随到，毫无怨言。逢年过节的礼物从不落下，备注永远是「她喜欢的」。","小鹿说你太狠了。你笑笑：「他自愿的。」","其实你心里清楚：你不是在报复，你只是再也爱不起来了。而他，甘愿等一个不会来的答案。"],verdict:"最虐的不是分手，是你近在咫尺，却再也回不去。"},
+{id:"newlove",seal:"新人",title:"遇到新人",hint:"给新人机会，也给自己机会",text:["你和阿哲在一起了。","他不会让你猜，不会半夜消失，不会让你哭着睡着。他记得你的喜好，也记得你的情绪。","有天你刷到他的动态，他发了首歌。你看了一眼，平静地划过去，心里没有一丝波澜。","你靠在阿哲肩上想：原来对的人，真的会让你忘记前任长什么样。"],verdict:"新欢不是解药，是你终于愿意往前走了。"},
+{id:"emo",seal:"大哭",title:"深夜 emo 大哭",hint:"眼泪流得太多了",text:["这三十天，你哭了太多太多次。","哭他的消息，哭他的沉默，哭那张旧照片，哭那个回不去的夏天。","最后一晚你抱着枕头哭到天亮，眼睛肿得像桃子。你对着镜子说：「哭完这一次，就不许再哭了。」","天亮之后，你洗了把脸，化了个妆，照常上班。有些伤，是哭着哭着，就好了。"],verdict:"眼泪流干了，人也就清醒了。"},
+{id:"readd",seal:"加回",title:"删了又加回来",hint:"嘴上说放下，手却很诚实",text:["你删了他三次，加回来三次。","第一次是深夜，第二次是喝多了，第三次是他托小鹿传话，说他病了。","好友申请通过的那一刻，他秒发：「我就知道你舍不得。」你盯着屏幕，又气又笑。","你们就这样藕断丝连着，谁也不肯先放手。故事没有结局，只有无休止的拉扯。"],verdict:"删好友是演给别人看的，加回来才是心里话。"},
+{id:"letgo",seal:"放下",title:"他彻底放下了",hint:"他的执念被你耗尽了",text:["不知道从哪天起，他的消息变少了。","从每天早安晚安，变成偶尔点赞；从长篇大论，变成一个表情包。最后，连点赞也没有了。","你点进他的主页，看见他发了张合照，身边站着一个姑娘，笑得很好看。","你心里空了一下，随即释然：这样也好。你们终于，互不打扰，各自安好。"],verdict:"他放下了，你也该放下了。"},
+{id:"onlyhim",seal:"仅他",title:"朋友圈仅他可见",hint:"体面输得一塌糊涂",text:["你发动态的频率越来越高，精修的自拍、精致的晚餐、深夜的 emo 文案。","其实每一条，都是发给他看的。你设置了分组，可见名单里，只有他一个人。","他偶尔点赞，你能高兴一整天；他没点赞，你就删掉重发。","小鹿说你魔怔了。你苦笑：是啊，爱一个人爱到失去自己，可不就是魔怔。"],verdict:"仅他可见的朋友圈，是最卑微的告白。"},
+{id:"confess",seal:"想你",title:"你先说了想你",hint:"心动爆表，体面清零",text:["凌晨两点，这次轮到你发消息了。","「在吗」「我想你了」——你把他当年的话，原封不动还了回去。","他秒回：「我一直在等你这句话。」你哭着笑了，所有的体面和矜持，在这一刻溃不成军。","管他呢。爱就爱了，输就输了。至少这一次，是你自己选的。"],verdict:"先低头的人，不丢人。丢人的是明明想他，却死撑。"},
+{id:"ambiguous",seal:"暧昧",title:"暧昧无限期",hint:"不进不退，耗着彼此",text:["你们保持着一种微妙的关系：比朋友亲密，比恋人疏远。","他每天找你聊天，你每天等他消息。谁也不提复合，谁也不提分开，就这样耗着。","小鹿问你们到底算什么。你想了想：「算……未完待续吧。」","有些故事，拖得越久，越没有结局。但你舍不得按停，他也一样。"],verdict:"暧昧是最甜的毒，明知无解，却戒不掉。"},
+{id:"day31",seal:"新生",title:"第31天，新生活",hint:"走出这三十天，就是新生",text:["第三十一天的清晨，你醒得很早。","手机里没有他的消息，你心里也没有了期待。你给自己做了早餐，阳光洒在餐桌上，暖洋洋的。","你想起这三十天的拉扯，笑了笑，像看完一场电影。","故事结束了，而你的生活，才刚刚开始。这一次，你要好好爱自己。"],verdict:"前任回头是故事，你往前走才是人生。"}
+];
+function decideEnding(s,f){
+ if(f.ignore>=8) return "read";
+ if(f.final==="go"&&s.heart>=68&&s.obsess>=78&&s.dignity>=48) return "proposal";
+ if(s.tears>=70&&f.final!=="go") return "emo";
+ if(s.dignity>=82&&s.obsess>=68&&s.heart<=42) return "white";
+ if(s.clear>=82&&s.dignity>=68&&s.tears<=32&&f.new>=2) return "invite";
+ if(s.obsess>=90&&s.heart<=48) return "backup";
+ if(f.final==="go"&&s.heart>=52&&s.clear>=34) return "together";
+ if(f.final==="go") return "repeat";
+ if(s.heart>=78&&s.dignity<=42) return "confess";
+ if(f.new>=3&&s.clear>=58&&s.heart<=58) return "newlove";
+ if(s.clear>=72&&s.dignity>=68&&s.heart<=48) return "block";
+ if(s.dignity>=68&&s.obsess>=64&&s.heart>=38&&s.heart<=68) return "fishing";
+ if(s.obsess<=26) return "letgo";
+ if(s.tears>=68&&s.heart>=58) return "readd";
+ if(s.dignity<=34) return "onlyhim";
+ if(f.final!=="go"&&s.clear>=58&&s.dignity>=58) return "dignified";
+ if(s.heart>=45&&s.obsess>=50) return "ambiguous";
+ return "day31";
+}
+
+/* ---------- state & storage ---------- */
+var SAVE_KEY="ex-sim-save-v1", GAL_KEY="ex-sim-gallery-v1";
+var state=null, galleryFrom="home", lastEnding=null;
+function loadGallery(){ try{return JSON.parse(localStorage.getItem(GAL_KEY))||[]}catch(e){return[]} }
+function saveGallery(g){ try{localStorage.setItem(GAL_KEY,JSON.stringify(g))}catch(e){} }
+function loadSave(){ try{return JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){return null} }
+function persist(){ try{localStorage.setItem(SAVE_KEY,JSON.stringify(state))}catch(e){} }
+function clearSave(){ try{localStorage.removeItem(SAVE_KEY)}catch(e){} }
+function $(id){return document.getElementById(id)}
+function clamp(v){return Math.max(0,Math.min(100,v))}
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(function(){t.classList.remove("show")},2200)}
+function show(id){["home","game","ending","gallery"].forEach(function(s){$(s).classList.toggle("hidden",s!==id)});window.scrollTo(0,0)}
+
+function refreshHome(){
+ var g=loadGallery(), sv=loadSave();
+ $("galleryCount").textContent=g.length+"/"+ENDINGS.length;
+ $("galleryCount2").textContent=g.length+"/"+ENDINGS.length;
+ if(sv&&sv.idx<EVENTS.length){
+   $("btnContinue").classList.remove("hidden");
+   $("btnStart").textContent="重 新 开 始";
+   var ev=EVENTS[sv.idx];
+   $("continueInfo").textContent="进行到第 "+ev.d+" 天 · 已做 "+(sv.idx+(sv.phase==="responded"?1:0))+" 个抉择";
+ }else{
+   $("btnContinue").classList.add("hidden");
+   $("btnStart").textContent="回 他 消 息";
+ }
+}
+
+/* ---------- game rendering ---------- */
+function renderStats(deltas){
+ var html="";
+ STATS.forEach(function(st,i){
+   var v=state.stats[st.k], d=deltas?deltas[i]:0;
+   html+='<div class="stat"><label>'+st.name+'</label><div class="bar"><div class="fill" style="width:'+v+'%;background:'+st.color+'"></div></div>'
+     +'<div class="num">'+v+'</div><div class="delta '+(d>0?"up":d<0?"down":"")+'">'+(d?(d>0?"+"+d:d):"")+'</div></div>';
+ });
+ $("stats").innerHTML=html;
+ $("progressFill").style.width=Math.round(state.idx/EVENTS.length*100)+"%";
+}
+function bubble(who,text){
+ var row=document.createElement("div");row.className="row"+(who==="me"?" me":"");
+ if(who==="him") row.innerHTML='<div class="avatar">他</div>';
+ var b=document.createElement("div");b.className="bubble "+who;b.textContent=text;
+ row.appendChild(b);return row;
+}
+function sysBlock(ev){
+ var d=document.createElement("div");d.className="sys";
+ d.innerHTML='<span class="t">第 '+ev.d+' 天 · '+ev.t+'</span>'+(ev.n?'<div class="narr">'+ev.n+'</div>':"");
+ return d;
+}
+function scrollChat(){var c=$("chat");requestAnimationFrame(function(){c.scrollTop=c.scrollHeight})}
+
+function startGame(fresh){
+ if(fresh||!state){
+   state={idx:0,stats:Object.assign({},INIT),flags:{ignore:0,new:0,final:""},history:[],phase:"event"};
+   persist();
+ }
+ show("game");
+ var chat=$("chat");chat.innerHTML="";
+ state.history.forEach(function(h){
+   if(h.who==="sys"){var d=document.createElement("div");d.className="sys";d.innerHTML=h.html;chat.appendChild(d)}
+   else chat.appendChild(bubble(h.who,h.text));
+ });
+ renderStats(null);
+ if(state.phase==="choice-pending"){ renderChoices(); }
+ else if(state.phase==="responded"){ renderContinue(); }
+ else { presentEvent(true); }
+ scrollChat();
+}
+function presentEvent(instant){
+ var ev=EVENTS[state.idx];
+ if(!ev){finish();return}
+ $("dayLabel").textContent="第 "+ev.d+" 天";
+ $("clockLabel").textContent=ev.t;
+ $("presence").textContent="对方正在输入…";
+ $("choices").innerHTML="";
+ var chat=$("chat");
+ var sb=sysBlock(ev);chat.appendChild(sb);
+ state.history.push({who:"sys",html:sb.innerHTML});
+ persist();scrollChat();
+ var i=0;
+ function nextMsg(){
+   if(i<ev.m.length){
+     var typing=document.createElement("div");typing.className="row";
+     typing.innerHTML='<div class="avatar">他</div><div class="bubble him dots"><i></i><i></i><i></i></div>';
+     chat.appendChild(typing);scrollChat();
+     setTimeout(function(){
+       typing.remove();
+       chat.appendChild(bubble("him",ev.m[i]));
+       state.history.push({who:"him",text:ev.m[i]});
+       i++;persist();scrollChat();nextMsg();
+     }, instant?60:650);
+   }else{
+     $("presence").textContent="在线";
+     state.phase="choice-pending";persist();
+     renderChoices();
+   }
+ }
+ nextMsg();
+}
+function renderChoices(){
+ var ev=EVENTS[state.idx];
+ $("dayLabel").textContent="第 "+ev.d+" 天";
+ $("clockLabel").textContent=ev.t;
+ $("presence").textContent="在线";
+ var box=$("choices");box.innerHTML='<div class="ask">你 怎 么 回</div>';
+ ev.c.forEach(function(ch,ci){
+   var b=document.createElement("button");b.className="choice";
+   b.innerHTML='<span class="tag">'+ch.tag+'</span>';
+   b.appendChild(document.createTextNode(ch.x));
+   b.onclick=function(){choose(ci)};
+   box.appendChild(b);
+ });
+ scrollChat();
+}
+function choose(ci){
+ var ev=EVENTS[state.idx], ch=ev.c[ci];
+ $("choices").innerHTML="";
+ $("presence").textContent="对方正在输入…";
+ var chat=$("chat");
+ chat.appendChild(bubble("me",ch.x.replace(/[「」]/g,"")));
+ state.history.push({who:"me",text:ch.x.replace(/[「」]/g,"")});
+ var deltas=ch.e.slice();
+ STATS.forEach(function(st,i){state.stats[st.k]=clamp(state.stats[st.k]+ch.e[i])});
+ if(ch.f==="ignore")state.flags.ignore++;
+ else if(ch.f==="new")state.flags.new++;
+ else if(ch.f==="go"||ch.f==="leave"||ch.f==="msg")state.flags.final=ch.f;
+ state.phase="responded";persist();
+ renderStats(deltas);scrollChat();
+ var typing=document.createElement("div");typing.className="row";
+ typing.innerHTML='<div class="avatar">他</div><div class="bubble him dots"><i></i><i></i><i></i></div>';
+ setTimeout(function(){chat.appendChild(typing);scrollChat()},350);
+ setTimeout(function(){
+   typing.remove();
+   chat.appendChild(bubble("him",ch.r));
+   state.history.push({who:"him",text:ch.r});
+   $("presence").textContent="在线";
+   persist();scrollChat();renderContinue();
+ },1150);
+}
+function renderContinue(){
+ $("presence").textContent="在线";
+ var box=$("choices");box.innerHTML="";
+ var b=document.createElement("button");b.className="btn primary contbtn";
+ b.textContent=state.idx>=EVENTS.length-1?"看 结 局":"继 续 →";
+ b.onclick=function(){
+   state.idx++;state.phase="event";persist();renderStats(null);
+   if(state.idx>=EVENTS.length)finish();else presentEvent(false);
+ };
+ box.appendChild(b);scrollChat();
+}
+function finish(){
+ var id=decideEnding(state.stats,state.flags);
+ var end=ENDINGS.filter(function(e){return e.id===id})[0];
+ lastEnding=end;
+ var g=loadGallery();
+ if(g.indexOf(id)<0){g.push(id);saveGallery(g)}
+ clearSave();
+ $("endSeal").textContent=end.seal;
+ $("endTitle").textContent=end.title;
+ $("endRare").classList.toggle("hidden",!end.rare);
+ $("endText").innerHTML=end.text.map(function(p){return "<p>"+p+"</p>"}).join("");
+ $("endVerdict").textContent="「"+end.verdict+"」";
+ $("finalStats").innerHTML=STATS.map(function(st){
+   var v=state.stats[st.k];
+   return '<div class="frow"><span>'+st.name+'</span><div class="bar"><div class="fill" style="width:'+v+'%;background:'+st.color+'"></div></div><b>'+v+'</b></div>';
+ }).join("");
+ refreshHome();
+ show("ending");
+}
+function copyEnding(){
+ if(!lastEnding)return;
+ var s=state.stats;
+ var txt="【前任回头模拟器】我的结局："+lastEnding.title+(lastEnding.rare?"（隐藏结局）":"")+"\n"
+   +"心动"+s.heart+" · 体面"+s.dignity+" · 清醒"+s.clear+" · 眼泪"+s.tears+" · 他的执念"+s.obsess+"\n"
+   +"「"+lastEnding.verdict+"」\n凌晨2点他发来一句「在吗」，你会怎么回？";
+ function done(){toast("结局已复制，去发给闺蜜看看")}
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(txt).then(done,function(){fallback()});
+ }else fallback();
+ function fallback(){
+   var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";
+   document.body.appendChild(ta);ta.select();
+   try{document.execCommand("copy");done()}catch(e){toast("复制失败，长按文字手动复制")}
+   ta.remove();
+ }
+}
+
+/* ---------- gallery ---------- */
+function openGallery(from){
+ galleryFrom=from;
+ var g=loadGallery();
+ $("gallerySub").textContent="已解锁 "+g.length+" / "+ENDINGS.length+" 种结局"+(g.length===ENDINGS.length?" · 全部集齐，你是真正的钓系天花板":"");
+ $("ggrid").innerHTML=ENDINGS.map(function(e,i){
+   var un=g.indexOf(e.id)>=0;
+   return '<div class="gcard'+(un?"":" locked")+'"><div class="no">结局 '+(i+1<10?"0":"")+(i+1)+(e.rare?' · <span class="rare">隐藏</span>':"")+'</div>'
+     +"<h4>"+(un?e.title:"？？？")+"</h4><p>"+(un?e.verdict:"提示："+e.hint)+"</p></div>";
+ }).join("");
+ show("gallery");
+}
+
+/* ---------- wiring ---------- */
+$("btnStart").onclick=function(){state=null;startGame(true)};
+$("btnContinue").onclick=function(){state=loadSave();if(state)startGame(false)};
+$("btnGallery").onclick=function(){openGallery("home")};
+$("btnEndGallery").onclick=function(){openGallery("ending")};
+$("btnGalleryBack").onclick=function(){refreshHome();show(galleryFrom)};
+$("btnQuit").onclick=function(){refreshHome();show("home")};
+$("btnAgain").onclick=function(){state=null;startGame(true)};
+$("btnCopy").onclick=copyEnding;
+refreshHome();
+</script>
+</body>
+</html>
